@@ -1,0 +1,2026 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rokid影像效果评价系统</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body { 
+      font-family: 'Microsoft YaHei', Arial, sans-serif; 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      padding: 20px; 
+      background-color: #f5f7fa; 
+      color: #333;
+    }
+    .container {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+      padding: 30px;
+      margin-top: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 20px;
+    }
+    .section {
+      margin-bottom: 30px;
+      padding: 25px;
+      border: 1px solid #eaeaea;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .hidden {
+      display: none;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    input[type="text"], 
+    input[type="password"],
+    input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    input[type="number"] {
+      max-width: 200px;
+    }
+    .login-tabs {
+      display: flex;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #eee;
+    }
+    .tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab.active {
+      border-bottom: 3px solid #007bff;
+      color: #007bff;
+      font-weight: bold;
+    }
+    .tab-content {
+      margin-top: 20px;
+    }
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 25px;
+      margin-top: 20px;
+    }
+    .image-card {
+      border: 1px solid #eee;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: transform 0.2s;
+      position: relative;
+      cursor: pointer;
+    }
+    .image-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .image-container {
+      width: 100%;
+      height: 220px;
+      background: #f8f9fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .image-container img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .image-container::after {
+      content: "点击查看大图";
+      position: absolute;
+      bottom: 5px;
+      right: 5px;
+      background: rgba(0,0,0,0.5);
+      color: white;
+      font-size: 12px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .image-container:hover::after {
+      opacity: 1;
+    }
+    .rating-section {
+      padding: 15px 20px;
+      background: #f8f9fa;
+    }
+    .rating-options {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .rating-option {
+      text-align: center;
+      flex: 1;
+    }
+    .rating-option input {
+      display: none;
+    }
+    .rating-label {
+      display: block;
+      width: 36px;
+      height: 36px;
+      line-height: 36px;
+      border-radius: 50%;
+      background: #e9ecef;
+      color: #495057;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin: 0 auto;
+      font-weight: bold;
+    }
+    .rating-option input:checked + .rating-label {
+      background: #007bff;
+      color: white;
+      transform: scale(1.1);
+    }
+    .stats-container {
+      margin-top: 30px;
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 14px 15px;
+      text-align: left;
+      border-bottom: 1px solid #eaeaea;
+    }
+    th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+    tr:hover {
+      background-color: #f8f9fa;
+    }
+    .brand-cell {
+      display: flex;
+      align-items: center;
+    }
+    .brand-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 10px;
+    }
+    .btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 12px 25px;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s;
+      display: inline-block;
+      text-align: center;
+    }
+    .btn:hover {
+      background: #0056b3;
+    }
+    .btn:disabled {
+      background: #adb5bd;
+      cursor: not-allowed;
+    }
+    .btn-export {
+      background: #28a745;
+      margin-left: 10px;
+    }
+    .btn-export:hover {
+      background: #208637;
+    }
+    .btn-delete {
+      background: #dc3545;
+      margin-left: 10px;
+    }
+    .btn-delete:hover {
+      background: #c82333;
+    }
+    .scene-header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+    .scene-title {
+      font-size: 24px;
+      color: #2c3e50;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      height: 8px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 15px 0;
+    }
+    .progress {
+      height: 100%;
+      background: #4caf50;
+      border-radius: 4px;
+      transition: width 0.5s;
+    }
+    .result-summary {
+      text-align: center;
+      padding: 25px;
+      background: #e8f5e9;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    .winner {
+      background: #fff8e1;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+      color: #e65100;
+    }
+    /* 管理员面板样式 */
+    .admin-panel {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .admin-tabs {
+      display: flex;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #eee;
+    }
+    .admin-tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .admin-tab.active {
+      border-bottom: 3px solid #007bff;
+      color: #007bff;
+      font-weight: bold;
+    }
+    .admin-tab-content {
+      margin-top: 20px;
+    }
+    .upload-section {
+      border: 2px dashed #ddd;
+      border-radius: 8px;
+      padding: 30px;
+      text-align: center;
+      margin: 20px 0;
+      background: #fff;
+    }
+    .file-input {
+      display: none;
+    }
+    .upload-btn {
+      background: #4caf50;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-block;
+      margin-top: 15px;
+    }
+    .upload-btn:hover {
+      background: #3d9440;
+    }
+    .file-list {
+      margin-top: 20px;
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid #eee;
+      border-radius: 4px;
+    }
+    .file-item {
+      padding: 12px 15px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .file-item:last-child {
+      border-bottom: none;
+    }
+    .file-name {
+      flex: 1;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .remove-btn {
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 10px;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+    .remove-btn:hover {
+      background: #ff5252;
+    }
+    .preview-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .preview-item {
+      border: 1px solid #eee;
+      border-radius: 4px;
+      overflow: hidden;
+      text-align: center;
+    }
+    .preview-img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      background: #f8f9fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-img img {
+      max-width: 100%;
+      max-height: 100%;
+    }
+    .preview-info {
+      padding: 8px;
+      font-size: 12px;
+      background: #f8f9fa;
+      border-top: 1px solid #eee;
+    }
+    .admin-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .system-info {
+      background: #e3f2fd;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .info-row:last-child {
+      border-bottom: none;
+    }
+    .info-label {
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #7f8c8d;
+      font-size: 14px;
+      padding: 10px;
+      border-top: 1px solid #eee;
+    }
+    .error-message {
+      color: #e74c3c;
+      background: #fadbd8;
+      padding: 10px;
+      border-radius: 4px;
+      margin: 10px 0;
+      display: none;
+    }
+    .rating-info {
+      font-size: 14px;
+      color: #666;
+      text-align: center;
+      margin: 10px 0;
+    }
+    /* 图片模态框样式 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.8);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      max-width: 90%;
+      max-height: 90%;
+    }
+    .modal-content img {
+      max-width: 100%;
+      max-height: 90vh;
+      object-fit: contain;
+    }
+    .close-modal {
+      position: absolute;
+      top: 15px;
+      right: 30px;
+      color: white;
+      font-size: 30px;
+      cursor: pointer;
+    }
+    /* 历史记录表格样式 */
+    .history-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .history-table-container {
+      max-height: 600px;
+      overflow-y: auto;
+      border: 1px solid #eaeaea;
+      border-radius: 8px;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .history-table th {
+      position: sticky;
+      top: 0;
+      background-color: #f1f5f9;
+      z-index: 10;
+    }
+    .history-table td {
+      vertical-align: top;
+    }
+    .history-actions-cell {
+      display: flex;
+      gap: 5px;
+    }
+    .history-detail-btn {
+      background: #6c757d;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .history-delete-btn {
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .history-detail-modal {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80%;
+      max-width: 1000px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      z-index: 2000;
+      max-height: 80vh;
+      overflow: hidden;
+    }
+    .history-detail-header {
+      padding: 15px 20px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .history-detail-content {
+      padding: 20px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+    .history-detail-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #6c757d;
+    }
+    
+    .brand-scores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    
+    .brand-score {
+      background: #e9ecef;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    
+    .highest-brand {
+      background: #28a745 !important;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>Rokid影像效果评价系统</h1>
+  
+  <div class="container">
+    <!-- 登录选择界面 -->
+    <div id="login-section" class="section">
+      <div class="login-tabs">
+        <div class="tab active" data-tab="evaluator">评价人登录</div>
+        <div class="tab" data-tab="admin">管理员登录</div>
+      </div>
+      
+      <!-- 评价人登录表单 -->
+      <div id="evaluator-tab" class="tab-content">
+        <h2>评价人登录</h2>
+        <p>请输入您的姓名开始盲评</p>
+        
+        <div class="error-message" id="error-message"></div>
+        
+        <div class="form-group">
+          <label for="evaluator-name">评价人姓名 *</label>
+          <input type="text" id="evaluator-name" placeholder="请输入您的姓名" required>
+        </div>
+        
+        <div id="system-info" class="system-info hidden">
+          <h3>系统配置信息</h3>
+          <div class="info-row">
+            <span class="info-label">测试场景数量:</span>
+            <span id="info-scenes">0</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">参与品牌:</span>
+            <span id="info-brands">无</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">总图片数量:</span>
+            <span id="info-total-images">0</span>
+          </div>
+        </div>
+        
+        <div class="blind-note" id="no-images-note">
+          管理员尚未上传测试图片，请联系管理员上传图片后继续
+        </div>
+        
+        <button id="start-evaluation" class="btn" disabled>开始评价</button>
+      </div>
+      
+      <!-- 管理员登录表单 -->
+      <div id="admin-tab" class="tab-content hidden">
+        <h2>管理员登录</h2>
+        <p>请输入管理员凭证</p>
+        
+        <div class="form-group">
+          <label for="admin-username">用户名</label>
+          <input type="text" id="admin-username" value="admin" placeholder="请输入用户名">
+        </div>
+        
+        <div class="form-group">
+          <label for="admin-password">密码</label>
+          <input type="password" id="admin-password" value="admin123" placeholder="请输入密码">
+        </div>
+        
+        <button id="admin-login" class="btn">登录</button>
+      </div>
+    </div>
+
+    <!-- 管理员面板 -->
+    <div id="admin-panel" class="section hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>图片管理面板</h2>
+        <button id="back-to-login" class="btn" style="background: #6c757d;">返回登录</button>
+      </div>
+      
+      <div class="admin-tabs">
+        <div class="admin-tab active" data-tab="image-management">图片管理</div>
+        <div class="admin-tab" data-tab="history">历史记录</div>
+      </div>
+      
+      <!-- 图片管理标签内容 -->
+      <div id="image-management-tab" class="admin-tab-content">
+        <div class="blind-note">
+          请按照规则上传图片：[场景编号]_[品牌名].jpg<br>
+          例如：1_iphone.jpg, 1_rokid.jpg, 1_meta.jpg, 1_华为.jpg
+        </div>
+        
+        <div class="upload-section">
+          <h3>上传测试图片</h3>
+          <p>支持批量上传，系统将自动识别场景和品牌</p>
+          <input type="file" id="file-upload" class="file-input" accept="image/*" multiple>
+          <label for="file-upload" class="upload-btn">选择图片文件</label>
+          <p class="form-text" id="file-info">已选择 <span id="file-count">0</span> 个文件</p>
+        </div>
+        
+        <div class="file-list" id="file-list">
+          <!-- 文件列表将动态生成 -->
+          <div class="file-item empty-state">暂无上传文件，请选择图片文件</div>
+        </div>
+        
+        <div class="preview-container" id="preview-container">
+          <!-- 图片预览将动态生成 -->
+        </div>
+        
+        <div class="admin-actions">
+          <button id="clear-all" class="btn" style="background: #ff6b6b;">清空所有</button>
+          <button id="save-images" class="btn" style="background: #4caf50;">保存图片配置</button>
+        </div>
+      </div>
+      
+      <!-- 历史记录标签内容 -->
+      <div id="history-tab" class="admin-tab-content hidden">
+        <div class="history-actions">
+          <button id="export-history" class="btn btn-export">导出所有历史</button>
+          <button id="delete-all-history" class="btn btn-delete">删除所有历史</button>
+        </div>
+        
+        <div class="history-table-container">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>评价人</th>
+                <th>完成时间</th>
+                <th>场景数量</th>
+                <th>各品牌平均分</th>
+                <th>最高分品牌</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <!-- 历史记录将动态填充 -->
+              <tr>
+                <td colspan="7" style="text-align: center; padding: 20px;">暂无历史记录</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 评分主界面 -->
+    <div id="rating-section" class="section hidden">
+      <div class="scene-header">
+        <h2>场景 <span id="current-scene">1</span> / <span id="total-scenes">4</span></h2>
+        <div class="progress-bar">
+          <div id="progress" class="progress" style="width: 0%"></div>
+        </div>
+      </div>
+      
+      <div class="image-grid" id="image-grid">
+        <!-- 图片将动态生成 -->
+      </div>
+      
+      <div style="text-align: center; margin-top: 25px;">
+        <button id="submit-ratings" class="btn">提交当前场景评分</button>
+      </div>
+    </div>
+
+    <!-- 评价完成结果 -->
+    <div id="results-section" class="section hidden">
+      <h2>评价完成！</h2>
+      <p>感谢 <span id="result-evaluator" class="winner"></span> 的专业评价</p>
+      
+      <div class="result-summary">
+        <h3>最终品牌得分排名</h3>
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>品牌</th>
+              <th>平均分</th>
+              <th>评分次数</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 结果数据将动态填充 -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="stats-container">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>详细评分分布</h3>
+          <button id="export-results" class="btn btn-export">导出Excel</button>
+        </div>
+        <table id="distribution-table">
+          <thead>
+            <tr>
+              <th>品牌</th>
+              <th>5分</th>
+              <th>4分</th>
+              <th>3分</th>
+              <th>2分</th>
+              <th>1分</th>
+              <th>总计</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 分布数据将动态填充 -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div style="text-align: center; margin-top: 30px;">
+        <button id="restart-btn" class="btn">重新开始评价</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 图片放大模态框 -->
+  <div id="image-modal" class="modal">
+    <span class="close-modal">&times;</span>
+    <div class="modal-content">
+      <img id="modal-image" src="" alt="放大图片">
+    </div>
+  </div>
+  
+  <!-- 历史记录详情模态框 -->
+  <div id="history-detail-modal" class="history-detail-modal">
+    <div class="history-detail-header">
+      <h3>评价详情</h3>
+      <button class="history-detail-close">&times;</button>
+    </div>
+    <div class="history-detail-content">
+      <div class="result-summary">
+        <h3 id="detail-evaluator">评价人: </h3>
+        <h4>最终品牌得分排名</h4>
+        <table id="detail-results-table">
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>品牌</th>
+              <th>平均分</th>
+              <th>评分次数</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 结果数据将动态填充 -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="stats-container">
+        <h3>详细评分分布</h3>
+        <table id="detail-distribution-table">
+          <thead>
+            <tr>
+              <th>品牌</th>
+              <th>5分</th>
+              <th>4分</th>
+              <th>3分</th>
+              <th>2分</th>
+              <th>1分</th>
+              <th>总计</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 分布数据将动态填充 -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="stats-container">
+        <h3>完整评价历史</h3>
+        <table id="detail-history-table">
+          <thead>
+            <tr>
+              <th>评价人</th>
+              <th>场景编号</th>
+              <th>品牌</th>
+              <th>评分</th>
+              <th>图片文件</th>
+              <th>评价时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 评价历史数据将动态填充 -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  
+  <div class="footer">
+    XR中心-基础平台-影像组
+  </div>
+
+  <script>
+    // 系统核心变量
+    let systemConfig = null;
+    let currentSceneIndex = 1;
+    let allScores = {}; // 存储所有评分数据: { brand: { scores: [], count: 0, total: 0 } }
+    let sceneRatings = []; // 当前场景的临时评分
+    let brandColors = {}; // 为每个品牌生成唯一颜色
+    let evaluationHistory = []; // 存储完整的评价历史
+    let currentShuffledOrder = []; // 保存当前场景的随机顺序，用于确保评分与品牌对应
+    let allEvaluationHistory = []; // 存储所有评价人的历史记录
+    const placeholderURL = 'https://bailian-bmp-pre.oss-cn-hangzhou.aliyuncs.com/public/system_agent/PlaceHolder.png';
+    let uploadedFiles = []; // 存储上传的文件信息
+    
+    // DOM 元素缓存
+    const loginSection = document.getElementById('login-section');
+    const adminPanel = document.getElementById('admin-panel');
+    const ratingSection = document.getElementById('rating-section');
+    const resultsSection = document.getElementById('results-section');
+    const imageGrid = document.getElementById('image-grid');
+    const resultsTableBody = document.querySelector('#results-table tbody');
+    const distributionTableBody = document.getElementById('distribution-table').querySelector('tbody');
+    const fileList = document.getElementById('file-list');
+    const previewContainer = document.getElementById('preview-container');
+    const fileCount = document.getElementById('file-count');
+    const systemInfo = document.getElementById('system-info');
+    const noImagesNote = document.getElementById('no-images-note');
+    const startEvaluationBtn = document.getElementById('start-evaluation');
+    const errorMessage = document.getElementById('error-message');
+    const imageModal = document.getElementById('image-modal');
+    const modalImage = document.getElementById('modal-image');
+    const closeModal = document.querySelector('.close-modal');
+    
+    // 历史记录相关DOM元素
+    const historyTableBody = document.getElementById('history-table-body');
+    const exportHistoryBtn = document.getElementById('export-history');
+    const deleteAllHistoryBtn = document.getElementById('delete-all-history');
+    const historyDetailModal = document.getElementById('history-detail-modal');
+    const historyDetailClose = document.querySelector('.history-detail-close');
+    const detailEvaluator = document.getElementById('detail-evaluator');
+    const detailResultsTableBody = document.querySelector('#detail-results-table tbody');
+    const detailDistributionTableBody = document.querySelector('#detail-distribution-table tbody');
+    const detailHistoryTableBody = document.querySelector('#detail-history-table tbody');
+    
+    // 初始化系统
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log("页面加载完成");
+      
+      // 初始化颜色调色板
+      const colorPalette = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'];
+      
+      // 生成品牌颜色映射
+      function generateBrandColors(brands) {
+        const colors = {};
+        brands.forEach((brand, index) => {
+          colors[brand] = colorPalette[index % colorPalette.length];
+        });
+        return colors;
+      }
+      
+      // 切换登录标签
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+          console.log("切换标签:", this.getAttribute('data-tab'));
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          this.classList.add('active');
+          
+          const tabId = this.getAttribute('data-tab');
+          document.getElementById('evaluator-tab').classList.toggle('hidden', tabId !== 'evaluator');
+          document.getElementById('admin-tab').classList.toggle('hidden', tabId !== 'admin');
+        });
+      });
+      
+      // 切换管理员标签
+      document.querySelectorAll('.admin-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+          console.log("切换管理员标签页:", this.getAttribute('data-tab'));
+          document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+          this.classList.add('active');
+          
+          const tabId = this.getAttribute('data-tab');
+          document.getElementById('image-management-tab').classList.toggle('hidden', tabId !== 'image-management');
+          document.getElementById('history-tab').classList.toggle('hidden', tabId !== 'history');
+          
+          // 如果切换到历史记录标签，刷新历史数据
+          if (tabId === 'history') {
+            renderHistoryTable();
+          }
+        });
+      });
+      
+      // 评价人登录事件
+      console.log("绑定开始评价按钮事件");
+      document.getElementById('start-evaluation').addEventListener('click', handleEvaluatorLogin);
+      document.getElementById('evaluator-name').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          console.log("Enter键按下，尝试登录");
+          handleEvaluatorLogin();
+        }
+      });
+      
+      // 管理员登录事件
+      document.getElementById('admin-login').addEventListener('click', handleAdminLogin);
+      document.getElementById('admin-username').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') handleAdminLogin();
+      });
+      document.getElementById('admin-password').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') handleAdminLogin();
+      });
+      
+      // 管理员面板事件
+      document.getElementById('back-to-login').addEventListener('click', function() {
+        adminPanel.classList.add('hidden');
+        loginSection.classList.remove('hidden');
+      });
+      
+      // 文件上传事件
+      document.getElementById('file-upload').addEventListener('change', handleFileUpload);
+      document.getElementById('clear-all').addEventListener('click', clearAllFiles);
+      document.getElementById('save-images').addEventListener('click', saveImageConfig);
+      
+      // 评分事件
+      document.getElementById('submit-ratings').addEventListener('click', handleSubmitRatings);
+      document.getElementById('restart-btn').addEventListener('click', handleRestart);
+      document.getElementById('export-results').addEventListener('click', exportResultsToExcel);
+      document.getElementById('export-history').addEventListener('click', exportAllHistoryToExcel);
+      document.getElementById('delete-all-history').addEventListener('click', deleteAllHistory);
+      
+      // 修复：为动态生成的评分选项添加事件代理
+      document.getElementById('image-grid').addEventListener('change', function(e) {
+        if (e.target.type === 'radio' && e.target.name.startsWith('rating-')) {
+          const index = parseInt(e.target.dataset.index);
+          sceneRatings[index] = parseInt(e.target.value);
+          validateRatings();
+        }
+      });
+      
+      // 图片模态框事件
+      closeModal.addEventListener('click', function() {
+        imageModal.style.display = 'none';
+      });
+      
+      window.addEventListener('click', function(event) {
+        if (event.target === imageModal) {
+          imageModal.style.display = 'none';
+        }
+      });
+      
+      // 历史记录详情模态框事件
+      historyDetailClose.addEventListener('click', function() {
+        historyDetailModal.style.display = 'none';
+      });
+      
+      window.addEventListener('click', function(event) {
+        if (event.target === historyDetailModal) {
+          historyDetailModal.style.display = 'none';
+        }
+      });
+      
+      // 检查系统配置
+      checkSystemConfig();
+      
+      // 从localStorage加载历史记录
+      loadHistoryFromStorage();
+    });
+    
+    // 检查系统配置
+    function checkSystemConfig() {
+      console.log("检查系统配置，上传文件数量:", uploadedFiles.length);
+      
+      if (uploadedFiles.length > 0) {
+        // 提取场景和品牌信息
+        const scenes = new Set();
+        const brands = new Set();
+        
+        uploadedFiles.forEach(file => {
+          scenes.add(file.scene);
+          brands.add(file.brand);
+        });
+        
+        console.log("检测到场景:", Array.from(scenes));
+        console.log("检测到品牌:", Array.from(brands));
+        
+        // 更新UI
+        document.getElementById('info-scenes').textContent = scenes.size;
+        document.getElementById('info-brands').textContent = Array.from(brands).join(', ');
+        document.getElementById('info-total-images').textContent = uploadedFiles.length;
+        
+        // 显示系统信息
+        systemInfo.classList.remove('hidden');
+        noImagesNote.classList.add('hidden');
+        startEvaluationBtn.disabled = false;
+        
+        console.log("启用开始评价按钮");
+      } else {
+        // 隐藏系统信息
+        systemInfo.classList.add('hidden');
+        noImagesNote.classList.remove('hidden');
+        startEvaluationBtn.disabled = true;
+        
+        console.log("禁用开始评价按钮");
+      }
+    }
+    
+    // 处理评价人登录
+    function handleEvaluatorLogin() {
+      console.log("开始处理评价人登录");
+      
+      const evaluatorName = document.getElementById('evaluator-name').value.trim();
+      errorMessage.style.display = 'none';
+      
+      // 验证输入
+      if (!evaluatorName) {
+        showError("请输入评价人姓名");
+        return;
+      }
+      
+      // 检查是否有上传的图片
+      if (uploadedFiles.length === 0) {
+        showError("管理员尚未上传测试图片，请联系管理员上传图片后继续");
+        return;
+      }
+      
+      // 提取场景和品牌信息
+      const scenes = new Set();
+      const brands = new Set();
+      
+      uploadedFiles.forEach(file => {
+        scenes.add(file.scene);
+        brands.add(file.brand);
+      });
+      
+      const sceneList = Array.from(scenes).sort((a, b) => a - b);
+      const brandList = Array.from(brands);
+      
+      console.log("提取的场景列表:", sceneList);
+      console.log("提取的品牌列表:", brandList);
+      
+      // 验证是否有有效的场景和品牌
+      if (sceneList.length === 0 || brandList.length < 2) {
+        let errorMsg = "";
+        if (sceneList.length === 0) {
+          errorMsg = "没有有效的测试场景，请管理员上传图片";
+        } else if (brandList.length < 2) {
+          errorMsg = "至少需要2个品牌进行比较，请管理员上传更多图片";
+        }
+        showError(errorMsg);
+        return;
+      }
+      
+      // 初始化系统配置
+      systemConfig = {
+        evaluator: evaluatorName,
+        scenes: sceneList,
+        brands: brandList,
+        brandColors: generateBrandColors(brandList)
+      };
+      
+      console.log("系统配置初始化完成:", systemConfig);
+      
+      // 初始化评分数据结构
+      allScores = {};
+      brandList.forEach(brand => {
+        allScores[brand] = {
+          scores: Array(5).fill(0), // 索引0-4对应1-5分
+          count: 0,
+          total: 0
+        };
+      });
+      
+      // 清空历史记录
+      evaluationHistory = [];
+      
+      // 更新UI
+      document.getElementById('total-scenes').textContent = sceneList.length;
+      document.getElementById('result-evaluator').textContent = evaluatorName;
+      
+      console.log("切换界面: 登录界面 -> 评分界面");
+      
+      // 切换界面
+      loginSection.classList.add('hidden');
+      ratingSection.classList.remove('hidden');
+      
+      // 确保正确加载第一个场景
+      if (sceneList.length > 0) {
+        console.log("加载第一个场景:", sceneList[0]);
+        loadScene(sceneList[0]);
+      } else {
+        showError('没有有效的测试场景，请管理员上传图片');
+        loginSection.classList.remove('hidden');
+        ratingSection.classList.add('hidden');
+      }
+    }
+    
+    // 显示错误消息
+    function showError(message) {
+      console.error("错误:", message);
+      errorMessage.textContent = message;
+      errorMessage.style.display = 'block';
+      
+      // 3秒后自动隐藏错误消息
+      setTimeout(() => {
+        errorMessage.style.display = 'none';
+      }, 3000);
+    }
+    
+    // 生成品牌颜色映射
+    function generateBrandColors(brands) {
+      const colorPalette = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'];
+      const colors = {};
+      brands.forEach((brand, index) => {
+        colors[brand] = colorPalette[index % colorPalette.length];
+      });
+      return colors;
+    }
+    
+    // 处理管理员登录
+    function handleAdminLogin() {
+      const username = document.getElementById('admin-username').value;
+      const password = document.getElementById('admin-password').value;
+      
+      // 简单验证（实际应用中应使用安全认证）
+      if (username === 'admin' && password === 'admin123') {
+        console.log("管理员登录成功");
+        loginSection.classList.add('hidden');
+        adminPanel.classList.remove('hidden');
+        
+        // 如果已有上传文件，刷新列表
+        if (uploadedFiles.length > 0) {
+          renderFileList();
+          renderPreview();
+        }
+        
+        // 刷新历史显示
+        renderHistoryTable();
+      } else {
+        console.log("管理员登录失败");
+        alert('用户名或密码错误');
+      }
+    }
+    
+    // 处理文件上传
+    function handleFileUpload(e) {
+      const files = Array.from(e.target.files);
+      if (files.length === 0) return;
+      
+      console.log(`上传了 ${files.length} 个文件`);
+      
+      // 验证文件格式
+      const invalidFiles = files.filter(file => !file.type.startsWith('image/'));
+      if (invalidFiles.length > 0) {
+        alert(`以下文件不是图片格式：${invalidFiles.map(f => f.name).join(', ')}`);
+        return;
+      }
+      
+      // 处理有效文件
+      files.filter(file => file.type.startsWith('image/')).forEach(file => {
+        // 尝试从文件名解析场景和品牌
+        let name = file.name;
+        // 移除扩展名
+        name = name.replace(/\.[^/.]+$/, "");
+        // 处理可能包含多个下划线的情况
+        const parts = name.split('_');
+        
+        let sceneNumber, brandName;
+        
+        if (parts.length >= 2) {
+          sceneNumber = parts[0];
+          brandName = parts.slice(1).join('_');
+        } else {
+          // 如果无法解析，使用默认值
+          sceneNumber = '1';
+          brandName = name;
+        }
+        
+        console.log(`解析文件: ${file.name} -> 场景: ${sceneNumber}, 品牌: ${brandName}`);
+        
+        // 生成预览URL
+        const previewUrl = URL.createObjectURL(file);
+        
+        // 添加到上传列表
+        uploadedFiles.push({
+          originalFile: file,
+          name: file.name,
+          scene: sceneNumber,
+          brand: brandName,
+          previewUrl: previewUrl
+        });
+      });
+      
+      // 更新UI
+      document.getElementById('file-count').textContent = files.length;
+      renderFileList();
+      renderPreview();
+      checkSystemConfig();
+      
+      // 重置文件输入
+      e.target.value = '';
+    }
+    
+    // 渲染文件列表
+    function renderFileList() {
+      if (uploadedFiles.length === 0) {
+        fileList.innerHTML = '<div class="file-item empty-state">暂无上传文件，请选择图片文件</div>';
+        return;
+      }
+      
+      fileList.innerHTML = '';
+      
+      uploadedFiles.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.innerHTML = `
+          <div class="file-name">${file.name}</div>
+          <div class="file-info">场景: ${file.scene} | 品牌: ${file.brand}</div>
+          <button class="remove-btn" data-index="${index}">移除</button>
+        `;
+        fileList.appendChild(item);
+      });
+      
+      // 添加移除事件
+      document.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.getAttribute('data-index'));
+          removeFile(index);
+        });
+      });
+    }
+    
+    // 渲染图片预览
+    function renderPreview() {
+      previewContainer.innerHTML = '';
+      
+      if (uploadedFiles.length === 0) return;
+      
+      uploadedFiles.forEach(file => {
+        const item = document.createElement('div');
+        item.className = 'preview-item';
+        item.innerHTML = `
+          <div class="preview-img">
+            <img src="${file.previewUrl}" alt="${file.name}">
+          </div>
+          <div class="preview-info">${file.scene}_${file.brand}</div>
+        `;
+        previewContainer.appendChild(item);
+      });
+    }
+    
+    // 移除文件
+    function removeFile(index) {
+      if (index >= 0 && index < uploadedFiles.length) {
+        console.log(`移除文件: ${uploadedFiles[index].name}`);
+        
+        // 释放预览URL
+        URL.revokeObjectURL(uploadedFiles[index].previewUrl);
+        uploadedFiles.splice(index, 1);
+        renderFileList();
+        renderPreview();
+        checkSystemConfig();
+      }
+    }
+    
+    // 清空所有文件
+    function clearAllFiles() {
+      if (uploadedFiles.length === 0) return;
+      
+      if (confirm('确定要清空所有上传的文件吗？')) {
+        console.log("清空所有上传文件");
+        
+        // 释放所有预览URL
+        uploadedFiles.forEach(file => {
+          URL.revokeObjectURL(file.previewUrl);
+        });
+        
+        uploadedFiles = [];
+        renderFileList();
+        renderPreview();
+        checkSystemConfig();
+      }
+    }
+    
+    // 保存图片配置
+    function saveImageConfig() {
+      if (uploadedFiles.length === 0) {
+        alert('请先上传测试图片');
+        return;
+      }
+      
+      console.log(`已保存 ${uploadedFiles.length} 个测试图片配置`);
+      
+      alert(`已保存 ${uploadedFiles.length} 个测试图片配置！\n评价人现在可以开始评价。`);
+      checkSystemConfig();
+    }
+    
+    // 加载场景
+    function loadScene(sceneNumber) {
+      console.log(`加载场景: ${sceneNumber}`);
+      
+      currentSceneIndex = sceneNumber;
+      document.getElementById('current-scene').textContent = systemConfig.scenes.indexOf(sceneNumber) + 1;
+      
+      // 更新进度条
+      const progress = (systemConfig.scenes.indexOf(sceneNumber) / systemConfig.scenes.length) * 100;
+      document.getElementById('progress').style.width = `${progress}%`;
+      
+      // 生成当前场景的图片数据（包含完整文件信息）
+      const sceneImages = systemConfig.brands.map(brand => {
+        // 检查是否有对应场景和品牌的图片
+        const file = uploadedFiles.find(f => 
+          f.scene == sceneNumber && f.brand.toLowerCase() === brand.toLowerCase()
+        );
+        
+        return {
+          scene: sceneNumber,
+          brand: brand,
+          url: file ? file.previewUrl : placeholderURL,
+          fileName: file ? file.name : `未找到-${sceneNumber}_${brand}`,
+          fullFileName: file ? file.name : `未找到-${sceneNumber}_${brand}`
+        };
+      });
+      
+      console.log("场景图片数据:", sceneImages);
+      
+      // 随机打乱图片顺序，并保存到currentShuffledOrder
+      currentShuffledOrder = shuffleArray([...sceneImages]);
+      
+      // 渲染图片网格
+      renderImageGrid(currentShuffledOrder);
+      
+      // 重置当前场景评分
+      sceneRatings = currentShuffledOrder.map(() => null);
+    }
+    
+    // 渲染图片网格
+    function renderImageGrid(images) {
+      console.log("渲染图片网格，图片数量:", images.length);
+      
+      imageGrid.innerHTML = '';
+      
+      images.forEach((image, index) => {
+        // 创建图片卡片
+        const card = document.createElement('div');
+        card.className = 'image-card';
+        
+        // 图片容器
+        const imgContainer = document.createElement('div');
+        imgContainer.className = 'image-container';
+        
+        const img = document.createElement('img');
+        img.src = image.url;
+        img.alt = `场景 ${image.scene} 拍摄效果`;
+        imgContainer.appendChild(img);
+        
+        // 为图片添加点击事件
+        imgContainer.addEventListener('click', function() {
+          modalImage.src = image.url;
+          modalImage.alt = `场景 ${image.scene} ${image.brand} 拍摄效果`;
+          imageModal.style.display = 'flex';
+        });
+        
+        // 评分区域
+        const ratingSection = document.createElement('div');
+        ratingSection.className = 'rating-section';
+        
+        const ratingOptions = document.createElement('div');
+        ratingOptions.className = 'rating-options';
+        
+        // 创建1-5分选项
+        for (let score = 1; score <= 5; score++) {
+          const option = document.createElement('div');
+          option.className = 'rating-option';
+          
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = `rating-${index}`;
+          input.id = `rating-${index}-${score}`;
+          input.value = score;
+          input.dataset.index = index;
+          input.dataset.scene = image.scene;
+          input.dataset.brand = image.brand;
+          input.dataset.fileName = image.fullFileName;
+          
+          const label = document.createElement('label');
+          label.htmlFor = `rating-${index}-${score}`;
+          label.className = 'rating-label';
+          label.textContent = score;
+          
+          option.appendChild(input);
+          option.appendChild(label);
+          ratingOptions.appendChild(option);
+        }
+        
+        ratingSection.appendChild(ratingOptions);
+        
+        // 添加评分说明
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'rating-info';
+        infoDiv.textContent = '请选择1-5分（5分为最高）';
+        
+        card.appendChild(imgContainer);
+        card.appendChild(infoDiv);
+        card.appendChild(ratingSection);
+        imageGrid.appendChild(card);
+      });
+      
+      // 检查是否有已选评分
+      validateRatings();
+    }
+    
+    // 验证评分状态
+    function validateRatings() {
+      const submitBtn = document.getElementById('submit-ratings');
+      const allRated = sceneRatings.every(rating => rating !== null);
+      
+      if (allRated) {
+        submitBtn.disabled = false;
+      } else {
+        submitBtn.disabled = true;
+      }
+    }
+    
+    // 提交当前场景评分
+    function handleSubmitRatings() {
+      console.log("提交当前场景评分");
+      
+      // 检查是否所有图片都已评分
+      if (!sceneRatings.every(rating => rating !== null)) {
+        alert('请为所有图片评分');
+        return;
+      }
+      
+      // 使用currentShuffledOrder（与渲染图片网格时使用的顺序一致）
+      const shuffledOrder = currentShuffledOrder;
+      
+      console.log("评分数据:", sceneRatings);
+      console.log("品牌映射:", shuffledOrder);
+      
+      // 记录评分和完整历史
+      sceneRatings.forEach((score, index) => {
+        const imageData = shuffledOrder[index];
+        const scoreIndex = score - 1; // 0-4 对应 1-5分
+        
+        console.log(`评分记录: 品牌=${imageData.brand}, 分数=${score}, 文件=${imageData.fullFileName}`);
+        
+        // 更新评分数据
+        allScores[imageData.brand].scores[scoreIndex]++;
+        allScores[imageData.brand].count++;
+        allScores[imageData.brand].total += score;
+        
+        // 记录完整评价历史（使用fullFileName）
+        evaluationHistory.push({
+          评价人: systemConfig.evaluator,
+          场景编号: imageData.scene,
+          品牌: imageData.brand,
+          评分: score,
+          图片文件: imageData.fullFileName,
+          评价时间: new Date().toLocaleString()
+        });
+      });
+      
+      // 检查是否还有更多场景
+      const currentIndex = systemConfig.scenes.indexOf(currentSceneIndex.toString());
+      if (currentIndex < systemConfig.scenes.length - 1) {
+        console.log(`还有更多场景，加载下一个场景: ${systemConfig.scenes[currentIndex + 1]}`);
+        loadScene(systemConfig.scenes[currentIndex + 1]);
+      } else {
+        console.log("所有场景评分完成，显示结果");
+        saveEvaluationHistory();
+        showResults();
+      }
+    }
+    
+    // 保存评价历史
+    function saveEvaluationHistory() {
+      const evaluationResult = {
+        id: Date.now(),
+        evaluator: systemConfig.evaluator,
+        timestamp: new Date().toLocaleString(),
+        sceneCount: systemConfig.scenes.length,
+        brands: systemConfig.brands,
+        allScores: JSON.parse(JSON.stringify(allScores)),
+        evaluationHistory: JSON.parse(JSON.stringify(evaluationHistory))
+      };
+      
+      allEvaluationHistory.push(evaluationResult);
+      saveHistoryToStorage();
+    }
+    
+    // 保存历史记录到localStorage
+    function saveHistoryToStorage() {
+      localStorage.setItem('rokidImageEvaluationHistory', JSON.stringify(allEvaluationHistory));
+    }
+    
+    // 从localStorage加载历史记录
+    function loadHistoryFromStorage() {
+      const historyData = localStorage.getItem('rokidImageEvaluationHistory');
+      if (historyData) {
+        allEvaluationHistory = JSON.parse(historyData);
+        console.log("从localStorage加载了历史记录:", allEvaluationHistory);
+      }
+    }
+    
+    // 渲染历史记录表格
+    function renderHistoryTable() {
+      if (allEvaluationHistory.length === 0) {
+        historyTableBody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 20px;">暂无历史记录</td>
+          </tr>
+        `;
+        return;
+      }
+      
+      historyTableBody.innerHTML = '';
+      
+      allEvaluationHistory.forEach((history, index) => {
+        // 计算每个品牌的平均分
+        const brandAverages = [];
+        Object.keys(history.allScores).forEach(brand => {
+          const data = history.allScores[brand];
+          const avg = data.count > 0 ? (data.total / data.count).toFixed(2) : '0.00';
+          brandAverages.push({brand, avg});
+        });
+        
+        // 找出最高分品牌
+        let highestBrand = '';
+        let highestAvg = 0;
+        brandAverages.forEach(item => {
+          const avg = parseFloat(item.avg);
+          if (avg > highestAvg) {
+            highestAvg = avg;
+            highestBrand = item.brand;
+          }
+        });
+        
+        // 创建行
+        const row = document.createElement('tr');
+        
+        // 创建品牌分数单元格
+        const scoresCell = document.createElement('td');
+        const brandScoresDiv = document.createElement('div');
+        brandScoresDiv.className = 'brand-scores';
+        
+        brandAverages.forEach(item => {
+          const scoreSpan = document.createElement('span');
+          scoreSpan.className = 'brand-score';
+          if (item.brand === highestBrand) {
+            scoreSpan.className += ' highest-brand';
+          }
+          scoreSpan.textContent = `${item.brand}: ${item.avg}`;
+          brandScoresDiv.appendChild(scoreSpan);
+        });
+        
+        scoresCell.appendChild(brandScoresDiv);
+        
+        // 创建最高分品牌单元格
+        const highestBrandCell = document.createElement('td');
+        highestBrandCell.textContent = highestBrand;
+        
+        // 填充表格
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${history.evaluator}</td>
+          <td>${history.timestamp}</td>
+          <td>${history.sceneCount}</td>
+        `;
+        
+        row.appendChild(scoresCell);
+        row.appendChild(highestBrandCell);
+        
+        row.innerHTML += `
+          <td class="history-actions-cell">
+            <button class="history-detail-btn" data-index="${index}">详情</button>
+            <button class="history-delete-btn" data-index="${index}">删除</button>
+          </td>
+        `;
+        
+        historyTableBody.appendChild(row);
+      });
+      
+      // 添加详情和删除按钮事件
+      document.querySelectorAll('.history-detail-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.getAttribute('data-index'));
+          showHistoryDetail(index);
+        });
+      });
+      
+      document.querySelectorAll('.history-delete-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.getAttribute('data-index'));
+          deleteHistory(index);
+        });
+      });
+    }
+    
+    // 显示历史记录详情
+    function showHistoryDetail(index) {
+      const history = allEvaluationHistory[index];
+      
+      // 设置评价人
+      detailEvaluator.textContent = `评价人: ${history.evaluator}`;
+      
+      // 填充结果表格
+      detailResultsTableBody.innerHTML = '';
+      Object.keys(history.allScores).forEach(brand => {
+        const data = history.allScores[brand];
+        const avg = data.count > 0 ? (data.total / data.count).toFixed(2) : '0.00';
+        
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${brand}</td>
+          <td>${avg}</td>
+          <td>${data.count}</td>
+        `;
+        detailResultsTableBody.appendChild(row);
+      });
+      
+      // 填充详细的评分分布
+      detailDistributionTableBody.innerHTML = '';
+      Object.keys(history.allScores).forEach(brand => {
+        const scores = history.allScores[brand].scores;
+        const total = scores.reduce((sum, count) => sum + count, 0);
+        
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${brand}</td>
+          <td>${scores[4]}</td> <!-- 5分 -->
+          <td>${scores[3]}</td> <!-- 4分 -->
+          <td>${scores[2]}</td> <!-- 3分 -->
+          <td>${scores[1]}</td> <!-- 2分 -->
+          <td>${scores[0]}</td> <!-- 1分 -->
+          <td><strong>${total}</strong></td>
+        `;
+        detailDistributionTableBody.appendChild(row);
+      });
+      
+      // 填充评价历史
+      detailHistoryTableBody.innerHTML = '';
+      history.evaluationHistory.forEach(record => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${record.评价人}</td>
+          <td>${record.场景编号}</td>
+          <td>${record.品牌}</td>
+          <td>${record.评分}</td>
+          <td>${record.图片文件}</td>
+          <td>${record.评价时间}</td>
+        `;
+        detailHistoryTableBody.appendChild(row);
+      });
+      
+      // 显示模态框
+      historyDetailModal.style.display = 'block';
+    }
+    
+    // 删除历史记录
+    function deleteHistory(index) {
+      if (confirm('确定要删除这条历史记录吗？')) {
+        allEvaluationHistory.splice(index, 1);
+        saveHistoryToStorage();
+        renderHistoryTable();
+      }
+    }
+    
+    // 删除所有历史记录
+    function deleteAllHistory() {
+      if (allEvaluationHistory.length === 0) {
+        alert('没有历史记录可以删除');
+        return;
+      }
+      
+      if (confirm('确定要删除所有历史记录吗？')) {
+        allEvaluationHistory = [];
+        saveHistoryToStorage();
+        renderHistoryTable();
+      }
+    }
+    
+    // 导出所有历史记录到Excel
+    function exportAllHistoryToExcel() {
+      if (allEvaluationHistory.length === 0) {
+        alert('没有历史记录可以导出');
+        return;
+      }
+      
+      console.log("导出所有历史记录到Excel");
+      
+      try {
+        // 创建工作簿
+        const wb = XLSX.utils.book_new();
+        
+        // 1. 创建历史记录汇总表
+        const summaryData = [
+          ['序号', '评价人', '完成时间', '场景数量', '各品牌平均分', '最高分品牌']
+        ];
+        
+        allEvaluationHistory.forEach((history, index) => {
+          // 计算每个品牌的平均分
+          const brandAverages = [];
+          Object.keys(history.allScores).forEach(brand => {
+            const data = history.allScores[brand];
+            const avg = data.count > 0 ? (data.total / data.count).toFixed(2) : '0.00';
+            brandAverages.push(`${brand}: ${avg}`);
+          });
+          
+          // 找出最高分品牌
+          let highestBrand = '';
+          let highestAvg = 0;
+          Object.keys(history.allScores).forEach(brand => {
+            const data = history.allScores[brand];
+            const avg = data.count > 0 ? (data.total / data.count) : 0;
+            if (avg > highestAvg) {
+              highestAvg = avg;
+              highestBrand = brand;
+            }
+          });
+          
+          summaryData.push([
+            index + 1,
+            history.evaluator,
+            history.timestamp,
+            history.sceneCount,
+            brandAverages.join('\n'),
+            highestBrand
+          ]);
+        });
+        
+        const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
+        XLSX.utils.book_append_sheet(wb, ws1, '历史记录汇总');
+        
+        // 2. 创建详细历史记录表
+        const detailData = [
+          ['评价人', '场景编号', '品牌', '评分', '图片文件', '评价时间']
+        ];
+        
+        allEvaluationHistory.forEach(history => {
+          history.evaluationHistory.forEach(record => {
+            detailData.push([
+              record.评价人,
+              record.场景编号,
+              record.品牌,
+              record.评分,
+              record.图片文件,
+              record.评价时间
+            ]);
+          });
+        });
+        
+        const ws2 = XLSX.utils.aoa_to_sheet(detailData);
+        XLSX.utils.book_append_sheet(wb, ws2, '详细历史记录');
+        
+        // 3. 为每个评价人创建单独的汇总表
+        allEvaluationHistory.forEach((history, index) => {
+          // 创建汇总结果表
+          const summaryData = [
+            ['排名', '品牌', '平均分', '评分次数'],
+            ...Object.keys(history.allScores).map(brand => {
+              const data = history.allScores[brand];
+              const avg = data.count > 0 ? (data.total / data.count).toFixed(2) : '0.00';
+              return [getRank(history, brand), brand, avg, data.count];
+            }).sort((a, b) => b.avg - a.avg)
+          ];
+          
+          // 为排名添加序号
+          function getRank(hist, brand) {
+            const sorted = Object.keys(hist.allScores).map(b => ({
+              brand: b,
+              avg: hist.allScores[b].count > 0 ? (hist.allScores[b].total / hist.allScores[b].count) : 0
+            })).sort((a, b) => b.avg - a.avg);
+            
+            return sorted.findIndex(item => item.brand === brand) + 1;
+          }
+          
+          const ws = XLSX.utils.aoa_to_sheet(summaryData);
+          XLSX.utils.book_append_sheet(wb, ws, `评价人${index + 1}`);
+        });
+        
+        // 4. 设置样式
+        const ws = wb.Sheets['历史记录汇总'];
+        ws['!cols'] = [
+          {wch: 10}, {wch: 15}, {wch: 20}, 
+          {wch: 10}, {wch: 30}, {wch: 15}
+        ];
+        
+        // 导出文件
+        const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        XLSX.writeFile(wb, `Rokid影像效果评价历史_${timestamp}.xlsx`);
+        
+        console.log("Excel导出成功");
+        alert(`所有历史记录已成功导出为 Excel 文件！`);
+      } catch (error) {
+        console.error("导出Excel失败:", error);
+        alert("导出Excel失败：" + error.message);
+      }
+    }
+    
+    // 显示结果
+    function showResults() {
+      console.log("显示评价结果");
+      
+      ratingSection.classList.add('hidden');
+      resultsSection.classList.remove('hidden');
+      
+      // 生成排名数据
+      const rankedBrands = Object.keys(allScores)
+        .map(brand => ({
+          brand,
+          avg: allScores[brand].count > 0 ? (allScores[brand].total / allScores[brand].count).toFixed(2) : '0.00',
+          count: allScores[brand].count
+        }))
+        .sort((a, b) => b.avg - a.avg);
+      
+      console.log("排名数据:", rankedBrands);
+      
+      // 填充结果表格
+      resultsTableBody.innerHTML = '';
+      rankedBrands.forEach((item, index) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td>
+            <span class="brand-cell">
+              <span class="brand-color" style="background-color: ${systemConfig.brandColors[item.brand]}"></span>
+              ${item.brand}
+            </span>
+          </td>
+          <td>${item.avg}</td>
+          <td>${item.count}</td>
+        `;
+        resultsTableBody.appendChild(row);
+      });
+      
+      // 填充评分分布
+      distributionTableBody.innerHTML = '';
+      rankedBrands.forEach(item => {
+        const brand = item.brand;
+        const scores = allScores[brand].scores;
+        const total = scores.reduce((sum, count) => sum + count, 0);
+        
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>
+            <span class="brand-cell">
+              <span class="brand-color" style="background-color: ${systemConfig.brandColors[brand]}"></span>
+              ${brand}
+            </span>
+          </td>
+          <td>${scores[4]}</td> <!-- 5分 -->
+          <td>${scores[3]}</td> <!-- 4分 -->
+          <td>${scores[2]}</td> <!-- 3分 -->
+          <td>${scores[1]}</td> <!-- 2分 -->
+          <td>${scores[0]}</td> <!-- 1分 -->
+          <td><strong>${total}</strong></td>
+        `;
+        distributionTableBody.appendChild(row);
+      });
+    }
+    
+    // 导出结果到Excel
+    function exportResultsToExcel() {
+      console.log("导出结果到Excel");
+      
+      try {
+        // 创建工作簿
+        const wb = XLSX.utils.book_new();
+        
+        // 1. 创建汇总结果表
+        const summaryData = [
+          ['排名', '品牌', '平均分', '评分次数'],
+          ...Object.keys(allScores).map(brand => {
+            const data = allScores[brand];
+            const avg = data.count > 0 ? (data.total / data.count).toFixed(2) : '0.00';
+            return [getRank(brand), brand, avg, data.count];
+          }).sort((a, b) => b.avg - a.avg)
+        ];
+        
+        // 为排名添加序号
+        function getRank(brand) {
+          const sorted = Object.keys(allScores).map(b => ({
+            brand: b,
+            avg: allScores[b].count > 0 ? (allScores[b].total / allScores[b].count) : 0
+          })).sort((a, b) => b.avg - a.avg);
+          
+          return sorted.findIndex(item => item.brand === brand) + 1;
+        }
+        
+        const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
+        XLSX.utils.book_append_sheet(wb, ws1, '汇总结果');
+        
+        // 2. 创建详细评分分布表
+        const detailData = [
+          ['品牌', '5分', '4分', '3分', '2分', '1分', '总计']
+        ];
+        
+        Object.keys(allScores).forEach(brand => {
+          const scores = allScores[brand].scores;
+          const total = scores.reduce((sum, count) => sum + count, 0);
+          detailData.push([
+            brand,
+            scores[4], // 5分
+            scores[3], // 4分
+            scores[2], // 3分
+            scores[1], // 2分
+            scores[0], // 1分
+            total
+          ]);
+        });
+        
+        const ws2 = XLSX.utils.aoa_to_sheet(detailData);
+        XLSX.utils.book_append_sheet(wb, ws2, '评分分布');
+        
+        // 3. 创建完整评价历史表
+        const historyData = [
+          ['评价人', '场景编号', '品牌', '评分', '图片文件', '评价时间']
+        ];
+        
+        evaluationHistory.forEach(record => {
+          historyData.push([
+            record.评价人,
+            record.场景编号,
+            record.品牌,
+            record.评分,
+            record.图片文件,
+            record.评价时间
+          ]);
+        });
+        
+        const ws3 = XLSX.utils.aoa_to_sheet(historyData);
+        XLSX.utils.book_append_sheet(wb, ws3, '评价历史');
+        
+        // 4. 设置样式
+        const ws = wb.Sheets['汇总结果'];
+        ws['!cols'] = [{wch: 10}, {wch: 15}, {wch: 10}, {wch: 10}];
+        
+        // 导出文件
+        const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        XLSX.writeFile(wb, `Rokid影像效果评价_${timestamp}.xlsx`);
+        
+        console.log("Excel导出成功");
+        alert(`评价结果已成功导出为 Excel 文件！`);
+      } catch (error) {
+        console.error("导出Excel失败:", error);
+        alert("导出Excel失败：" + error.message);
+      }
+    }
+    
+    // 重新开始评价
+    function handleRestart() {
+      console.log("重新开始评价");
+      
+      // 重置所有数据
+      systemConfig = null;
+      currentSceneIndex = 1;
+      allScores = {};
+      sceneRatings = [];
+      evaluationHistory = [];
+      currentShuffledOrder = [];
+      
+      // 重置UI
+      loginSection.classList.remove('hidden');
+      resultsSection.classList.add('hidden');
+      
+      // 清空输入
+      document.getElementById('evaluator-name').value = '';
+    }
+    
+    // 辅助函数：随机打乱数组 (Fisher-Yates算法)
+    function shuffleArray(array) {
+      const newArray = [...array];
+      for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+      }
+      return newArray;
+    }
+  </script>
+</body>
+</html>
